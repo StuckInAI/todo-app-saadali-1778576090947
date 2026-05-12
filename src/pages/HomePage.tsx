@@ -6,11 +6,14 @@ import TodoForm from '@/components/todos/TodoForm';
 import AuthModal from '@/components/auth/AuthModal';
 import { useTodos } from '@/hooks/useTodos';
 import { useAuth } from '@/hooks/useAuth';
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import KeyboardShortcutsHelp from '@/components/ui/KeyboardShortcutsHelp';
 import type { User } from '@supabase/supabase-js';
 import styles from './HomePage.module.css';
 
 export default function HomePage() {
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
   const { user, loading: authLoading } = useAuth();
   const { todos, loading: todosLoading, addTodo, toggleTodo, deleteTodo, refreshTodos } = useTodos(user);
 
@@ -23,6 +26,20 @@ export default function HomePage() {
     setShowAuthModal(false);
     refreshTodos();
   };
+
+  // Keyboard shortcuts
+  useKeyboardShortcuts({
+    onToggleHelp: () => setShowShortcutsHelp(prev => !prev),
+    onSignIn: () => !user && setShowAuthModal(true),
+    onRefresh: () => user && refreshTodos(),
+    onDeleteLast: () => {
+      if (user && todos.length > 0) {
+        const lastTodo = todos[todos.length - 1];
+        if (lastTodo) deleteTodo(lastTodo.id);
+      }
+    },
+    enabled: !showAuthModal,
+  });
 
   if (authLoading) {
     return (
@@ -73,6 +90,10 @@ export default function HomePage() {
           onClose={() => setShowAuthModal(false)}
           onSuccess={handleAuthSuccess}
         />
+      )}
+
+      {showShortcutsHelp && (
+        <KeyboardShortcutsHelp onClose={() => setShowShortcutsHelp(false)} />
       )}
     </div>
   );
